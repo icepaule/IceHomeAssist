@@ -16,12 +16,15 @@ services:
       - TZ=Europe/Berlin
       - LOGLEVEL=verbose
       # --- Empfänger (RTL-SDR): generischer RTL2838-Stick (SN 00000001) + dedizierte
-      # 1090MHz-Antenne 5dBi (seit 18.09.). Nano 3 liegt als Ersatz bereit.
+      # 1090MHz-Antenne 5dBi (seit 18.09., seit 28.11. draußen am Fenster statt im Serverraum).
       # Nur readsb-validierte Werte zaehlen (nicht rtl_adsb-Rohcount).
       - READSB_DEVICE_TYPE=rtlsdr
       - READSB_RTLSDR_DEVICE=${SDR_SERIAL}
       - READSB_RTLSDR_PPM=0
-      - READSB_GAIN=autogain
+      # Fester Gain statt autogain (seit 28.11., nach Antennen-Umzug nach draußen):
+      # autogain lieferte keinen optimalen Wert, 49.6 (Maximum) zeigte keinen
+      # Overload (strong_signals/samples_dropped blieben 0) - siehe README "Lessons Learned".
+      - READSB_GAIN=49.6
       # --- Standort des Empfaengers (aus .env) ---
       - READSB_LAT=${RECEIVER_LAT}
       - READSB_LON=${RECEIVER_LON}

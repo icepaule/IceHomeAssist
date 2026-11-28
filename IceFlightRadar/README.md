@@ -69,7 +69,7 @@ Als Decoder kommt nicht das originale `antirez/dump1090` zum Einsatz (seit Jahre
 | Teil | Details |
 |---|---|
 | SDR | RTL2832U-Stick mit R820T-Tuner (getestet: NooElec NESDR Nano 3, generischer RTL2838UHIDIR) |
-| Antenne | dedizierte **1090-MHz-Antenne** (5 dBi, Magnetfuß, MCX). Eine WLAN-Antenne oder die Stummelantenne taugen kaum |
+| Antenne | dedizierte **1090-MHz-Antenne** (5 dBi, Magnetfuß, MCX). Eine WLAN-Antenne oder die Stummelantenne taugen kaum. **Muss draußen montiert sein** (Fenster/Dach), Innenaufstellung (z. B. Serverraum) dämpft 1090 MHz stark genug, dass tief fliegende/nahe Maschinen trotz geringer Entfernung nicht mehr ankommen - siehe Lessons Learned |
 | Rechner | beliebiger Linux-Rechner mit Docker, getestet auf Intel NUC und **Raspberry Pi 3 (1 GB)** unter Raspberry Pi OS Bookworm 64 Bit |
 
 ## Installation
@@ -164,6 +164,17 @@ Mit der mitgelieferten Stummelantenne war der Empfang schwach, mit der dediziert
 | Positionsfixes pro Minute | ca. 17 | **283** |
 | Rauschpegel | -19 dB | **-39 dB** |
 
+**28.11.: Antenne von innen (Serverraum) nach draußen vors Fenster verlegt + `READSB_GAIN` von `autogain` auf festen Wert `49.6` (Maximum des RTL2832U/R820T) umgestellt:**
+
+| | innen (Serverraum) | draußen (Fenster) + fester Gain |
+|---|---|---|
+| Signalpegel | -32 dBFS | **-16 bis -26 dBFS** (je nach Verkehr) |
+| Sichtbare Flugzeuge | 4 | **15-23** |
+| Max. Reichweite | 22 nm | **54-80 nm** |
+| Overload (`strong_signals`/`samples_dropped`) | - | 0 / 0 (kein Problem bei Gain-Maximum) |
+
+Auslöser war die Beobachtung, dass trotz nur 18,5 nm Entfernung zum Flughafen München keine tief fliegenden An-/Abflüge ankamen, nur Überflüge auf Reiseflughöhe. Grund: 1090 MHz braucht nahezu freie Sicht; hohe, weit entfernte Flugzeuge haben genug Leistungsreserve, um durch Wand/Dach zu kommen, tief fliegende/nahe Maschinen mit flachem Winkel nicht. Die Entfernung zum Flughafen war nie das Problem, die Innenaufstellung der Antenne war es.
+
 ## Reichweiten-Umrandung und Flugspuren
 
 Die Karte kennt zwei Arten von Linien, die sich in Farbe und Zweck unterscheiden:
@@ -190,6 +201,9 @@ Die Werte werden in der `docker-compose.yml` gesetzt, der Ausdruck für `config.
 - **Mosquitto-Add-on:** Ein eigener Home-Assistant-Benutzer (nicht Administrator) reicht für die MQTT-Anmeldung, ein Neustart des Brokers ist nicht nötig.
 - **Firewall:** Aus einem isolierten IoT-VLAN kann der Broker unter seiner Adresse in einem anderen VLAN gesperrt sein. Die Adresse des Brokers im **eigenen** VLAN (Rechner mit Beinen in beiden Netzen) funktioniert ohne Regel.
 - **WLAN-Fallback testen:** Beim ersten Test kam der Pi nach dem Access Point nicht ins WLAN zurück (`nmcli dev connect` allein reichte nicht). Das Funkmodul muss zurückgesetzt und ein bekanntes Profil explizit aktiviert werden. Tests mit einer Sicherung machen (z. B. `systemd-run --on-active=... systemctl reboot`), sonst sperrt man sich aus.
+- **Geringe Reichweite trotz kurzer Distanz zum Flughafen ist meist ein Antennen-Standort-Problem, kein Entfernungsproblem.** 1090 MHz braucht nahezu freie Sicht; eine Innenaufstellung (Serverraum, hinter Wand/Dach) lässt starke, weit entfernte Reiseflughöhen-Signale noch durch, blendet aber tief fliegende, näher gelegene Maschinen (z. B. An-/Abflüge) aus - genau die, die man eigentlich sehen will. Erst nach draußen (Fenster/Dach) prüfen, dann an Gain/Hardware schrauben.
+- **`READSB_GAIN=autogain` ist nicht immer optimal.** Nach einer Antennen-Verbesserung lohnt sich ein fester, hoher Gain-Wert (z. B. `49.6`, Maximum bei RTL2832U/R820T) im Vergleich - per `docker exec iceflightradar-ultrafeeder cat /run/readsb/stats.json` auf `strong_signals` und `samples_dropped` achten, um ein Übersteuern der Vollverstärkung auszuschließen.
+- **Ein Flugzeug-Symbol statt Helikopter-Symbol ist nicht automatisch ein Bug.** Bei einem als Helikopter vermuteten Kontakt (`ELI30D`) zeigte die Typdatenbank `category=A1`, `t=E55P` (Embraer Phenom 300) - eine externe Gegenprüfung (hexdb.io) bestätigte Registrierung `OK-ELD`, Halter "Elio Jet AS": tatsächlich ein Businessjet, kein Helikopter. Das "ELI"-Rufzeichenpräfix klang nur zufällig nach einem Heli-Betreiber. Vor einer Typ-Korrektur immer `category`/`t`/`desc` aus `aircraft.json` gegen eine externe Quelle (hexdb.io, adsbdb.com) prüfen.
 
 ## Dateien
 
