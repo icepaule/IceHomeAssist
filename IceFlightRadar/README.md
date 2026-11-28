@@ -175,6 +175,26 @@ Mit der mitgelieferten Stummelantenne war der Empfang schwach, mit der dediziert
 
 Auslöser war die Beobachtung, dass trotz nur 18,5 nm Entfernung zum Flughafen München keine tief fliegenden An-/Abflüge ankamen, nur Überflüge auf Reiseflughöhe. Grund: 1090 MHz braucht nahezu freie Sicht; hohe, weit entfernte Flugzeuge haben genug Leistungsreserve, um durch Wand/Dach zu kommen, tief fliegende/nahe Maschinen mit flachem Winkel nicht. Die Entfernung zum Flughafen war nie das Problem, die Innenaufstellung der Antenne war es.
 
+## OGN/FLARM-Erweiterung (zweiter Empfänger, 28.11.)
+
+Ergänzend zum ADS-B-Empfang (1090 MHz) läuft seit 28.11. ein zweiter, komplett unabhängiger Empfänger für **OGN/FLARM** (868,2/868,4 MHz) – das Kollisionswarnsystem der Segelflieger/Kleinflugzeuge, die meist **kein** ADS-B/Mode-S senden und auf der normalen Karte sonst unsichtbar bleiben (gerade bei Flugplätzen/Vereinen in der Umgebung relevant).
+
+**Warum ein zweites, eigenständiges System statt Integration in diesen Stack:**
+- 868 MHz und 1090 MHz liegen zu weit auseinander, um mit einem einzelnen RTL-SDR-Tuner gleichzeitig empfangen zu werden (Momentanbandbreite viel zu gering) – es braucht einen zweiten Stick mit eigener Antenne.
+- Die Software-Basis ist komplett anders (kein `readsb`/`tar1090`, sondern die klassischen OGN-Programme `ogn-rf`/`ogn-decode`).
+
+**Setup:**
+- Zweiter RTL-SDR-Stick: **NooElec NESDR Nano 3** (MCX-Antennenanschluss). Hat werksseitig schon eine eindeutige Seriennummer – kein riskantes `rtl_eeprom`-Umprogrammieren nötig, die Eindeutigkeit gegenüber dem ADS-B-Stick (Serial `00000001`) war automatisch gegeben.
+- Software: [VirusPilot/docker-ogn](https://github.com/VirusPilot/docker-ogn) (Docker-Wrapper um die offiziellen `rtlsdr-ogn`-Binaries 0.3.3), eigenständig deployed unter `/opt/ogn-receiver` auf dem Pi – **bewusst nicht** Teil dieses Repos/Compose-Stacks, da anderes Projekt/andere Lizenz.
+- Konfiguration (`config.vars`, nicht im Repo – Standort/Stationsname bleiben lokal, siehe Datenschutz-Abschnitt): `FREQ_PLAN=1` (EU/Africa, passt für Deutschland), `SDR_868_SERIAL=<Werksseriennummer des Nano3>`, `SDR_868_BIAS_T_ENABLE=0`.
+- Status-Seiten: `http://<Pi-IP>:8080/` (RF-Empfänger: Pegel, Live-Zeit, erkannter Stick) und `:8081/` (Decoder: dekodierte Kontakte, Histogramme).
+- Antenne vorerst die stocknahe Nano3-Antenne (direkt am Stick, kann nicht ans Fenster) – Upgrade auf dedizierte 868-MHz-Antenne mit ~5 dBi (Sweet Spot: nicht höher, sonst Empfangslücke direkt über der Antenne für kreisende Segelflieger) + MCX→SMA-Adapter/Pigtail bereits bestellt.
+
+**Stolperfallen beim Aufbau:**
+- `compose.yaml` des docker-ogn-Projekts hat einen leeren `environment:`-Block (nur auskommentierte Beispielzeilen) – neuere `docker compose`-Versionen validieren das streng und lehnen `environment: null` ab (`services.rtlsdr-ogn.environment must be a mapping`). Fix: den Block komplett entfernen, `env_file: config.vars` liefert ohnehin alles.
+- Der Docker-Build (Debian-Basis + `apt-get install` + Binary-Download) dauert auf dem Pi 3 **über 45 Minuten**, mit mehrfachen, mehrminütigen Pausen ohne jede Log-Ausgabe (Docker committet dabei im Hintergrund große Layer auf langsamem Storage) – das sieht nach Hänger aus, ist aber normal. Erst wirklich als Fehler werten, wenn der `docker compose`-Prozess selbst aus `ps aux` verschwunden ist.
+- Kurz nach dem ersten Start des `privileged: true`-Containers (USB-Vollzugriff) war der Pi für etwa eine Minute per SSH nicht erreichbar ("No route to host"), obwohl Ping/UniFi durchgängig normal liefen – vermutlich eine kurze USB-Bus-Störung durch die neue Geräteübernahme. Hat sich von selbst erledigt, SSH ging danach wieder.
+
 ## Reichweiten-Umrandung und Flugspuren
 
 Die Karte kennt zwei Arten von Linien, die sich in Farbe und Zweck unterscheiden:
