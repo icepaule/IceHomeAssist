@@ -201,6 +201,26 @@ flowchart TB
                 <p class="screenshot-caption">Custom-Blockseite: zeigt Domain, Client-IP, Grund und Regel statt einer nichtssagenden NXDOMAIN-Antwort</p>
             </div>
 
+            <h3>Freischaltung direkt von der Blockseite anfragen</h3>
+            <p>
+                Über den Button <strong>&bdquo;Freischaltung anfragen&ldquo;</strong> (mit optionalem Kommentar) schickt
+                der Blockseiten-Dienst selbst eine Mail an den Administrator &ndash; auf dem geblockten Gerät ist
+                kein Mailprogramm nötig. Die Mail enthält URL (ohne Query-Parameter), Domain, Client-IP, Grund,
+                Regel und Zeit. Freigeschaltet wird nichts automatisch, das bleibt eine manuelle Entscheidung in
+                AdGuard (<code>@@||domain.tld^</code>).
+            </p>
+
+            <ul>
+                <li><strong>Ratelimit:</strong> je Client-IP und URL eine Anfrage in 30 Minuten, zusätzlich höchstens
+                    20 Anfragen je Stunde insgesamt.</li>
+                <li><strong>Client-IP:</strong> Es zählt nur der von Apache angehängte letzte Eintrag in
+                    <code>X-Forwarded-For</code>, alles davor kann der Client fälschen.</li>
+                <li><strong>Zugangsdaten:</strong> Das SMTP-Passwort kommt erst beim Senden aus dem Secrets-Manager,
+                    die Blockseite bleibt so auch ohne ihn nutzbar.</li>
+                <li><strong>Grenze:</strong> Bei HTTPS kommt zuerst eine Zertifikatswarnung, bei HSTS-Domains ist
+                    die Blockseite gar nicht erreichbar.</li>
+            </ul>
+
             <!-- ============================================================ -->
             <h2 id="pfsense-forwarding">pfSense: DNS-Schutz fürs Management-Netz</h2>
             <!-- ============================================================ -->
@@ -444,7 +464,7 @@ const searchIndex = [
     {title: "Sicherheit", url: "14-sicherheit.html", text: "Secrets Backups Passwörter Verschlüsselung"},
     {title: "Wiederherstellung", url: "15-wiederherstellung.html", text: "Disaster Recovery restore.sh Backup"},
     {title: "Troubleshooting", url: "16-troubleshooting.html", text: "Probleme Fehler Logs Debug Lösungen"},
-    {title: "DNS-Security (MISP/AdGuard/pfSense)", url: "17-dns-security.html", text: "MISP IOC Sync AdGuard pfSense Blockseite Warninglists DNSSEC Forwarding Report pfBlockerNG Outbound Deny_Both AlienVault OTX Reputation ASN"},
+    {title: "DNS-Security (MISP/AdGuard/pfSense)", url: "17-dns-security.html", text: "MISP IOC Sync AdGuard pfSense Blockseite Freischaltung Ratelimit Warninglists DNSSEC Forwarding Report pfBlockerNG Outbound Deny_Both AlienVault OTX Reputation ASN"},
 ];
 
 function doSearch() {
